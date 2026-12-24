@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="description" content="強敵に挑み、削ったHPに応じたコインで強化してボスを討伐する3Dアクションゲーム。">
+  <title>ABYSSAL KNIGHT</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+JP:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; font-family: "Noto Sans JP", sans-serif; color: #f4f4f8; background: #07070b; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: radial-gradient(ellipse at 50% 45%, #222033 0, #0b0b13 60%, #050509 100%); }
+    #game { display: block; width: 100%; height: 100%; }
+    .overlay { position: fixed; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 18px; background: #05050bcc; }
+    .panel { width: min(620px, 100%); max-height: 92vh; overflow: auto; padding: 28px; border: 1px solid #ffffff2b; border-radius: 18px; background: #10121bea; box-shadow: 0 16px 70px #000b; text-align: center; }
+    h1 { margin: 0 0 8px; font: 800 clamp(2.2rem, 8vw, 4.5rem) Cinzel, serif; letter-spacing: .06em; text-shadow: 0 0 24px #ff3b5c99; }
+    h2 { margin: 0 0 8px; font-size: 1.5rem; }
+    p { color: #c3c4d0; line-height: 1.8; }
+    .eyebrow { color: #fbbf24; font-size: .75rem; letter-spacing: .25em; }
+    button, .link { border: 1px solid #ffffff30; border-radius: 10px; padding: 11px 16px; background: #ffffff12; color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+    button:hover, .link:hover { filter: brightness(1.2); }
+    button.primary { border: 0; background: linear-gradient(135deg, #f59e0b, #d97706); color: #111; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+    #hud { position: fixed; z-index: 2; inset: 0; padding: 16px; pointer-events: none; }
+    #bossHud { width: min(680px, 76vw); margin: 0 auto; }
+    #bossLabel, .row { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    #bossLabel { margin-bottom: 6px; color: #fecdd3; font-weight: 800; }
+    .bar { height: 16px; overflow: hidden; border: 1px solid #ffffff38; border-radius: 99px; background: #000b; }
+    .fill { height: 100%; width: 100%; transition: width .15s; }
+    #bossFill { background: linear-gradient(90deg, #7f1d1d, #f43f5e); }
+    #playerHud { position: absolute; bottom: 18px; left: 18px; width: min(320px, 48vw); padding: 12px; border: 1px solid #ffffff28; border-radius: 14px; background: #10121bd9; }
+    #playerFill { background: linear-gradient(90deg, #0284c7, #7dd3fc); }
+    .row { margin-bottom: 6px; font-size: .85rem; }
+    #notice { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 99px; background: #3f0b20dd; color: #ffe4e6; font-weight: 800; text-align: center; }
+    #controls { position: fixed; z-index: 2; right: 12px; bottom: 14px; display: none; grid-template-columns: repeat(2, 58px); gap: 7px; }
+    #controls button { min-height: 52px; padding: 6px; touch-action: none; }
+    .shopgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; text-align: left; }
+    .upgrade { padding: 12px; border: 1px solid #ffffff24; border-radius: 12px; background: #ffffff09; }
+    .upgrade p { margin: 6px 0 12px; font-size: .82rem; }
+    .upgrade button { width: 100%; padding: 8px; font-size: .85rem; }
+    .small { color: #9ca3af; font-size: .78rem; }
+    @media (pointer: coarse) { #controls { display: grid; } #playerHud { bottom: 150px; } }
+    @media (max-width: 560px) { .panel { padding: 20px; } #bossHud { width: 90vw; } #playerHud { width: 48vw; padding: 8px; font-size: .75rem; } }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="title" class="overlay">
+    <section class="panel">
+      <div class="eyebrow">UNFAIR BOSS 3D ACTION RPG</div>
+      <h1>ABYSSAL<br>KNIGHT</h1>
+      <p>多くの強敵と戦うゲーム。倒せなくても、削ったHPの割合で強化するためのコインを手に入れることができる。コインを使ってアビリティを習得したり、ステータスを強化して、ボスを倒せ!!</p>
+      <p class="small">WASD / 矢印: 移動　 Space: ジャンプ　 クリック / J: 攻撃<br>Shift: 回避　 K: ガード</p>
+      <div class="actions">
+        <button id="start" class="primary">戦いに挑む</button>
+        <a class="link" href="../index.html">ポータルへ戻る</a>
+      </div>
+      <p id="saveInfo" class="small"></p>
+    </section>
+  </div>
+  <div id="hud" hidden>
+    <div id="bossHud">
+      <div id="bossLabel"><span id="bossName">虚無の巨神 アビスナイト</span><span>削った割合 <b id="dealt">0%</b></span></div>
+      <div class="bar"><div id="bossFill" class="fill"></div></div>
+    </div>
+    <div id="notice" hidden></div>
+    <div id="playerHud">
+      <div class="row"><b>PLAYER</b><span id="hpText"></span></div>
+      <div class="bar"><div id="playerFill" class="fill"></div></div>
+      <div class="row" style="margin:8px 0 0"><span>コイン <b id="coins">0</b></span><span>攻撃力 <b id="attack">28</b></span></div>
+    </div>
+  </div>
+  <div id="controls">
+    <button data-key="KeyW">▲</button><button data-key="Space">跳</button>
+    <button data-key="KeyA">◀</button><button data-key="KeyD">▶</button>
+    <button data-key="ShiftLeft">回避</button><button data-key="KeyJ">攻撃</button>
+    <button data-key="KeyS">▼</button><button data-key="KeyK">防御</button>
+  </div>
+  <div id="shop" class="overlay" hidden>
+    <section class="panel">
+      <div class="eyebrow" id="resultTag">DEFEATED</div>
+      <h2 id="resultTitle">力尽きた… しかし糧は得た</h2>
+      <p id="resultDetail"></p>
+      <p>所持コイン: <b id="shopCoins" style="color:#fbbf24"></b></p>
+      <div class="shopgrid" id="upgrades"></div>
+      <div class="actions"><button id="retry" class="primary">もう一度挑む</button><a class="link" href="../index.html">ポータルへ戻る</a></div>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      if (!window.THREE) {
+        $("title").querySelector("p").textContent = "ゲームの読み込みに失敗しました。ページを再読み込みしてください。";
+        return;
+      }
+      const SAVE = "abyssal-knight-portal-v1";
+      const defaults = { coins: 0, atkLv: 0, hpLv: 0, coinLv: 0, unlockedBoss: 0, bossIndex: 0, abilities: { heavy: false, guard: false } };
+      let save = { ...defaults };
+      try {
+        const stored = JSON.parse(localStorage.getItem(SAVE) || "null");
+        if (stored) save = { ...defaults, ...stored, abilities: { ...defaults.abilities, ...stored.abilities } };
+      } catch (error) { console.warn("Save data could not be loaded.", error); }
+      const bosses = [
+        { name: "虚無の巨神 アビスナイト", hp: 5000, color: 0x302b3d, eye: 0xff244d },
+        { name: "炎獄の魔将 イグニス", hp: 7500, color: 0x59301d, eye: 0xff6a1a },
+        { name: "雷帝 ヴォルテクス", hp: 9000, color: 0x51451b, eye: 0xffe14a },
+        { name: "空間の狙撃手 ゼロ・レンジ", hp: 8500, color: 0x39275c, eye: 0xc084fc },
+        { name: "冥府の刈り手 モルス", hp: 8000, color: 0x203b34, eye: 0x34d399 },
+        { name: "光輝の双剣聖 ルミナス", hp: 9500, color: 0x615528, eye: 0xfff3a0 },
+        { name: "謎の男", hp: 20000, color: 0x303038, eye: 0xe5e7eb }
+      ];
+      save.unlockedBoss = Math.max(0, Math.min(bosses.length - 1, Number(save.unlockedBoss) || 0));
+      save.bossIndex = Math.max(0, Math.min(save.unlockedBoss, Number(save.bossIndex) || 0));
+      const saveProgress = () => {
+        try { localStorage.setItem(SAVE, JSON.stringify(save)); }
+        catch (error) { console.warn("Save data could not be stored.", error); }
+      };
+      const maxHp = () => 120 + save.hpLv * 45;
+      const atk = () => 28 + save.atkLv * 14;
+      const coinMult = () => 1 + save.coinLv * .45;
+      $("saveInfo").textContent = `所持コイン ${save.coins.toLocaleString()} ｜ 攻撃力 ${atk()} ｜ 最大HP ${maxHp()}`;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090a12);
+      scene.fog = new THREE.FogExp2(0x0b0c18, .018);
+      const renderer = new THREE.WebGLRenderer({ canvas: $("game"), antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 120);
+      scene.add(new THREE.HemisphereLight(0x9caeff, 0x241322, 1.2));
+      const light = new THREE.DirectionalLight(0xffe6c8, 2.2);
+      light.position.set(-8, 18, 12); light.castShadow = true; scene.add(light);
+      const floor = new THREE.Mesh(new THREE.CylinderGeometry(22, 23.5, 1, 56), new THREE.MeshStandardMaterial({ color: 0x202231, roughness: .8, metalness: .2 }));
+      floor.position.y = -.55; floor.receiveShadow = true; scene.add(floor);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(19.8, 20.4, 72), new THREE.MeshBasicMaterial({ color: 0x6155c8, side: THREE.DoubleSide, transparent: true, opacity: .6 }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = .02; scene.add(ring);
+      for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI / 5;
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 7 + (i % 2), 1.4), new THREE.MeshStandardMaterial({ color: 0x292b3d, metalness: .4 }));
+        pillar.position.set(Math.sin(a) * 24, 3.2, Math.cos(a) * 24); pillar.rotation.y = -a; pillar.castShadow = true; scene.add(pillar);
+      }
+      const mat = (color, emissive = 0) => new THREE.MeshStandardMaterial({ color, roughness: .42, metalness: .55, flatShading: true, emissive });
+      const addMesh = (parent, geometry, material, x, y, z) => {
+        const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh;
+      };
+      const playerModel = new THREE.Group(); scene.add(playerModel);
+      addMesh(playerModel, new THREE.CylinderGeometry(.42, .5, 1.3, 7), mat(0x30486f), 0, 1.15, 0);
+      addMesh(playerModel, new THREE.SphereGeometry(.35, 8, 6), mat(0xc5cddd), 0, 2.05, 0);
+      const sword = addMesh(playerModel, new THREE.BoxGeometry(.13, .12, 2.1), mat(0x9be8ff, 0x17658b), .62, 1.35, .9);
+      const bossModel = new THREE.Group(); scene.add(bossModel);
+      const bossBodyMat = mat(0x302b3d), bossHeadMat = mat(0x484255), bossEyeMat = mat(0xff244d, 0x9b102d);
+      addMesh(bossModel, new THREE.CylinderGeometry(1.1, 1.5, 2.3, 7), bossBodyMat, 0, 2.5, 0);
+      addMesh(bossModel, new THREE.SphereGeometry(.72, 8, 6), bossHeadMat, 0, 4.25, 0);
+      addMesh(bossModel, new THREE.BoxGeometry(.32, .12, .12), bossEyeMat, 0, 4.3, .67);
+      const bossSword = addMesh(bossModel, new THREE.BoxGeometry(.24, .18, 4.3), mat(0x9e263e, 0x721226), 1.45, 2.4, .4);
+      const state = { phase: "title", player: { x: 0, z: 12, y: 0, hp: maxHp(), vy: 0, invuln: 0, attack: 0, dodge: 0, guard: false }, boss: { x: 0, z: -6, hp: 5000, max: 5000, timer: 1.2, mode: "chase" }, keys: {}, last: performance.now(), notice: 0 };
+      const showNotice = text => { $("notice").textContent = text; $("notice").hidden = false; state.notice = 1.2; };
+      const updateUI = () => {
+        const p = state.player, b = state.boss;
+        $("bossFill").style.width = `${Math.max(0, b.hp / b.max * 100)}%`;
+        $("playerFill").style.width = `${Math.max(0, p.hp / maxHp() * 100)}%`;
+        $("hpText").textContent = `${Math.ceil(p.hp)} / ${maxHp()}`;
+        $("dealt").textContent = `${((b.max - b.hp) / b.max * 100).toFixed(1)}%`;
+        $("coins").textContent = save.coins.toLocaleString();
+        $("attack").textContent = atk();
+      };
+      function attack() {
+        const p = state.player, b = state.boss;
+        if (state.phase !== "battle" || p.attack > 0 || p.dodge > 0) return;
+        p.attack = save.abilities.heavy ? .58 : .38;
+        sword.rotation.x = -.35;
+        if (Math.hypot(p.x - b.x, p.z - b.z) < 4.8) {
+          const damage = Math.round(atk() * (save.abilities.heavy ? 2.15 : 1) * (.92 + Math.random() * .16));
+          b.hp = Math.max(0, b.hp - damage);
+          showNotice(`-${damage}`);
+          if (b.hp <= 0) finish(true);
+        }
+      }
+      function dodge() {
+        const p = state.player;
+        if (state.phase !== "battle" || p.dodge > 0) return;
+        p.dodge = .35; p.invuln = .3;
+        const dx = p.x - state.boss.x, dz = p.z - state.boss.z, len = Math.hypot(dx, dz) || 1;
+        p.x += dx / len * 4; p.z += dz / len * 4;
+      }
+      function startBattle() {
+        state.phase = "battle";
+        const selectedBoss = bosses[save.bossIndex];
+        Object.assign(state.player, { x: 0, z: 12, y: 0, hp: maxHp(), vy: 0, invuln: .8, attack: 0, dodge: 0, guard: false });
+        Object.assign(state.boss, { x: 0, z: -6, hp: selectedBoss.hp, max: selectedBoss.hp, index: save.bossIndex, timer: 1.2, mode: "chase" });
+        bossBodyMat.color.setHex(selectedBoss.color);
+        bossHeadMat.color.setHex(selectedBoss.color).multiplyScalar(1.35);
+        bossEyeMat.color.setHex(selectedBoss.eye); bossEyeMat.emissive.setHex(selectedBoss.eye);
+        $("title").hidden = true; $("shop").hidden = true; $("hud").hidden = false;
+        $("bossName").textContent = selectedBoss.name;
+        updateUI();
+      }
+      function finish(victory) {
+        if (state.phase !== "battle") return;
+        state.phase = "shop"; $("hud").hidden = true;
+        const pct = Math.max(0, Math.min(100, (state.boss.max - state.boss.hp) / state.boss.max * 100));
+        const reward = Math.round((pct * 7.5 + 15 + (victory ? 500 : 0)) * coinMult());
+        save.coins += reward; saveProgress();
+        if (victory && save.bossIndex < bosses.length - 1) save.unlockedBoss = Math.max(save.unlockedBoss, save.bossIndex + 1);
+        if (victory) saveProgress();
+        $("resultTag").textContent = victory ? "VICTORY" : "DEFEATED";
+        $("resultTitle").textContent = victory ? `${bosses[save.bossIndex].name} を討伐した！` : "力尽きた… しかし糧は得た";
+        $("resultDetail").textContent = `削ったHP割合: ${pct.toFixed(1)}% ｜ 獲得コイン: +${reward.toLocaleString()}`;
+        renderShop(); $("shop").hidden = false;
+      }
+      const statDefs = [
+        { key: "atkLv", name: "攻撃力 UP", description: `攻撃力 ${atk()} → ${atk() + 14}`, base: 60, rate: 1.48 },
+        { key: "hpLv", name: "最大HP UP", description: `最大HP ${maxHp()} → ${maxHp() + 45}`, base: 55, rate: 1.45 },
+        { key: "coinLv", name: "コイン倍率 UP", description: `倍率 x${coinMult().toFixed(2)} → x${(coinMult() + .45).toFixed(2)}`, base: 75, rate: 1.52 }
+      ];
+      function renderShop() {
+        $("shopCoins").textContent = save.coins.toLocaleString();
+        const cards = statDefs.map(s => {
+          const cost = Math.floor(s.base * Math.pow(s.rate, save[s.key]));
+          return `<div class="upgrade"><b>${s.name} — Lv.${save[s.key]}</b><p>${s.description}</p><button data-stat="${s.key}" data-cost="${cost}" ${save.coins < cost ? "disabled" : ""}>強化 (${cost} コイン)</button></div>`;
+        });
+        const abilities = [
+          { id: "heavy", name: "フィニッシュ強化", desc: "攻撃時のダメージが2.15倍になる。", cost: 240 },
+          { id: "guard", name: "ガード", desc: "Kキー長押しで受けるダメージを軽減。", cost: 160 }
+        ];
+        const bossCards = bosses.map((boss, index) => {
+          const unlocked = index <= save.unlockedBoss;
+          return `<div class="upgrade"><b>${unlocked ? boss.name : "？？？"}</b><p>${unlocked ? `${boss.hp.toLocaleString()} HP${save.bossIndex === index ? " ｜ 選択中" : ""}` : "前のボスを倒すと解放"}</p><button data-boss="${index}" ${unlocked ? "" : "disabled"}>${save.bossIndex === index ? "選択中" : unlocked ? "挑戦するボスに選ぶ" : "LOCKED"}</button></div>`;
+        });
+        cards.unshift(...bossCards);
+        abilities.forEach(a => cards.push(`<div class="upgrade"><b>${a.name}</b><p>${a.desc}</p><button data-ability="${a.id}" data-cost="${a.cost}" ${save.abilities[a.id] || save.coins < a.cost ? "disabled" : ""}>${save.abilities[a.id] ? "習得済み" : `習得 (${a.cost} コイン)`}</button></div>`));
+        $("upgrades").innerHTML = cards.join("");
+        $("upgrades").querySelectorAll("[data-stat]").forEach(button => button.addEventListener("click", () => {
+          const key = button.dataset.stat, cost = Number(button.dataset.cost);
+          if (save.coins < cost) return;
+          save.coins -= cost; save[key]++; saveProgress(); renderShop();
+        }));
+        $("upgrades").querySelectorAll("[data-ability]").forEach(button => button.addEventListener("click", () => {
+          const id = button.dataset.ability, cost = Number(button.dataset.cost);
+          if (save.coins < cost || save.abilities[id]) return;
+          save.coins -= cost; save.abilities[id] = true; saveProgress(); renderShop();
+        }));
+        $("upgrades").querySelectorAll("[data-boss]").forEach(button => button.addEventListener("click", () => {
+          const index = Number(button.dataset.boss);
+          if (index > save.unlockedBoss) return;
+          save.bossIndex = index; saveProgress(); renderShop();
+        }));
+      }
+      $("start").addEventListener("click", startBattle);
+      $("retry").addEventListener("click", startBattle);
+      const press = code => {
+        if (code === "KeyJ") attack();
+        if (code === "ShiftLeft" || code === "ShiftRight") dodge();
+        if (code === "Space" && state.phase === "battle" && state.player.y <= .02) state.player.vy = 9;
+      };
+      addEventListener("keydown", event => {
+        state.keys[event.code] = true;
+        if (event.code === "KeyK" && save.abilities.guard) state.player.guard = true;
+        if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
+        if (!event.repeat) press(event.code);
+      });
+      addEventListener("keyup", event => { state.keys[event.code] = false; if (event.code === "KeyK") state.player.guard = false; });
+      $("game").addEventListener("pointerdown", event => { if (event.button === 0) attack(); if (event.button === 2) dodge(); });
+      $("game").addEventListener("contextmenu", event => event.preventDefault());
+      document.querySelectorAll("#controls button").forEach(button => {
+        const code = button.dataset.key;
+        button.addEventListener("pointerdown", event => { event.preventDefault(); state.keys[code] = true; press(code); if (code === "KeyK") state.player.guard = true; });
+        ["pointerup", "pointercancel", "pointerleave"].forEach(name => button.addEventListener(name, () => { state.keys[code] = false; if (code === "KeyK") state.player.guard = false; }));
+      });
+      function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+      addEventListener("resize", resize); resize();
+      function frame(now) {
+        requestAnimationFrame(frame);
+        const dt = Math.min(.04, (now - state.last) / 1000); state.last = now;
+        const p = state.player, b = state.boss;
+        if (state.phase === "battle") {
+          const dx = b.x - p.x, dz = b.z - p.z, distance = Math.hypot(dx, dz) || 1;
+          let mx = 0, mz = 0;
+          if (state.keys.KeyW || state.keys.ArrowUp) mz -= 1;
+          if (state.keys.KeyS || state.keys.ArrowDown) mz += 1;
+          if (state.keys.KeyA || state.keys.ArrowLeft) mx -= 1;
+          if (state.keys.KeyD || state.keys.ArrowRight) mx += 1;
+          const ml = Math.hypot(mx, mz) || 1;
+          if (p.dodge > 0) p.dodge -= dt;
+          else if (!p.guard) { p.x += mx / ml * 8 * dt; p.z += mz / ml * 8 * dt; }
+          if (p.attack > 0) { p.attack -= dt; if (p.attack <= 0) sword.rotation.x = 0; }
+          if (p.invuln > 0) p.invuln -= dt;
+          p.vy -= 22 * dt; p.y = Math.max(0, p.y + p.vy * dt); if (p.y === 0) p.vy = 0;
+          p.x = Math.max(-20, Math.min(20, p.x)); p.z = Math.max(-20, Math.min(20, p.z));
+          playerModel.position.set(p.x, p.y, p.z); playerModel.rotation.y = Math.atan2(dx, dz);
+          b.timer -= dt;
+          if (b.mode === "chase") {
+            const bossSpeed = 3.4 + b.index * .25;
+            if (distance > 3.4) { b.x += dx / distance * bossSpeed * dt; b.z += dz / distance * bossSpeed * dt; }
+            if (b.timer <= 0) { b.mode = "windup"; b.timer = .85; showNotice("⚠ 強攻撃の予兆！ 回避かガード"); }
+          } else if (b.mode === "windup" && b.timer <= 0) {
+            b.mode = "attack"; b.timer = .35; bossSword.rotation.x = -.9;
+            if (distance < 5.2 && p.y < 1.6 && p.invuln <= 0) {
+              const damage = save.abilities.guard && p.guard ? 18 + b.index * 5 : 42 + b.index * 12;
+              p.hp = Math.max(0, p.hp - damage); p.invuln = .55; showNotice(`-${damage} HP`);
+              if (!p.hp) finish(false);
+            }
+          } else if (b.mode === "attack" && b.timer <= 0) {
+            bossSword.rotation.x = 0; b.mode = "recover"; b.timer = 1.05;
+          } else if (b.mode === "recover" && b.timer <= 0) { b.mode = "chase"; b.timer = .8; }
+          bossModel.position.set(b.x, 0, b.z); bossModel.rotation.y = Math.atan2(-dx, -dz);
+          camera.position.lerp(new THREE.Vector3(p.x, 7.4 + p.y * .4, p.z + 12), .08);
+          camera.lookAt((p.x + b.x) / 2, 1.8, (p.z + b.z) / 2);
+          if (state.notice > 0) { state.notice -= dt; if (state.notice <= 0) $("notice").hidden = true; }
+          updateUI();
+        } else {
+          const t = now * .0002; camera.position.lerp(new THREE.Vector3(Math.cos(t) * 23, 10, Math.sin(t) * 23), .025); camera.lookAt(0, 2.5, -2);
+        }
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
