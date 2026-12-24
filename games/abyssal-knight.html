@@ -152,8 +152,7 @@ html.touch #training-panel { top: 92px; width: 200px; max-height: calc(100vh - 2
       <span class="px-3 py-1.5 rounded-full glass-panel">Shift / 右クリック / 移動+K: 回避・フライト</span>
       <span class="px-3 py-1.5 rounded-full glass-panel">K(静止): ガード</span>
     </div>
-    <button type="button" class="speed-btn px-3 py-2 rounded-full text-xs font-bold glass-panel mb-3 text-emerald-200 cursor-pointer whitespace-nowrap"></button>
-<button id="btn-start" class="btn-gold px-10 py-3.5 rounded-full text-lg tracking-wider cursor-pointer">
+    <button id="btn-start" class="btn-gold px-10 py-3.5 rounded-full text-lg tracking-wider cursor-pointer">
       戦いに挑む
     </button>
     <button id="btn-train" class="mt-3 px-8 py-2.5 rounded-full text-sm glass-panel text-sky-200 cursor-pointer">トレーニングモード</button>
@@ -262,8 +261,7 @@ html.touch #training-panel { top: 92px; width: 200px; max-height: calc(100vh - 2
             <button id="btn-save" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white/15 text-sky-200 cursor-pointer whitespace-nowrap">💾 セーブ</button>
             <button id="btn-wipe-shop" class="px-3 py-1 rounded-lg text-[10px] font-bold bg-white/5 text-rose-300/90 cursor-pointer whitespace-nowrap">データ削除</button>
           </div>
-          <button type="button" class="speed-btn px-3 py-2 rounded-full text-xs font-bold glass-panel text-emerald-200 cursor-pointer whitespace-nowrap"></button>
-<button id="btn-retry" class="btn-gold px-6 py-3 rounded-2xl text-sm sm:text-base cursor-pointer whitespace-nowrap">
+          <button id="btn-retry" class="btn-gold px-6 py-3 rounded-2xl text-sm sm:text-base cursor-pointer whitespace-nowrap">
             出撃する
           </button>
         </div>
@@ -4322,18 +4320,8 @@ if (state.bossId === 'mystery') initMystery();
 
     const clock = new THREE.Clock();
 
-// ゲーム速度（端末ごとに記憶）
-const SPEEDS = [1, 0.85, 0.7, 0.55];
-let gameSpeed = 1;
-try { const v = Number(localStorage.getItem('abyssal-speed')); if (SPEEDS.includes(v)) gameSpeed = v; } catch (e) {}
-const speedBtns = document.querySelectorAll('.speed-btn');
-const showSpeed = () => speedBtns.forEach(b => { b.textContent = `ゲーム速度: ${Math.round(gameSpeed * 100)}%（タップで変更）`; });
-speedBtns.forEach(b => b.addEventListener('click', () => {
-  gameSpeed = SPEEDS[(SPEEDS.indexOf(gameSpeed) + 1) % SPEEDS.length];
-  try { localStorage.setItem('abyssal-speed', gameSpeed); } catch (e) {}
-  showSpeed();
-}));
-showSpeed();
+// ゲーム速度（1 = 100%）
+const gameSpeed = 0.7;
     window.onload = function () {
       animate();
     };
