@@ -4160,7 +4160,7 @@ if (state.bossId === 'mystery') initMystery();
       bossEl.innerHTML = Object.entries(BOSSES).map(([id, b]) => {
         const locked = id === 'mystery' ? !['giant','flame','thunder','sniper','reaper','light'].every(k => state.defeated[k]) : id !== 'giant' && id !== 'dummy' && !state.defeated.giant;
         const sel = state.bossId === id;
-        return `<button data-boss="${id}" ${locked ? 'disabled' : ''} class="rounded-2xl p-4 text-left border ${sel ? 'border-amber-400/80 bg-amber-500/10' : 'border-white/10 bg-white/5'} ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}"><div class="font-bold text-sm text-white">${b.name}${state.defeated[id] ? ' ✔' : ''}${sel ? '（選択中）' : ''}</div><div class="text-xs text-slate-300 mt-1">${locked ? '巨神を倒すと解放' : b.desc}</div></button>`;
+        return `<button data-boss="${id}" ${locked ? 'disabled' : ''} class="rounded-2xl p-4 text-left border ${sel ? 'border-amber-400/80 bg-amber-500/10' : 'border-white/10 bg-white/5'} ${locked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}"><div class="font-bold text-sm text-white">${b.name}${state.defeated[id] ? ' ✔' : ''}${sel ? '（選択中）' : ''}</div><div class="text-xs text-slate-300 mt-1">${locked ? (id === 'mystery' ? '他の全てのボスを倒すと解放' : '巨神を倒すと解放') : b.desc}</div></button>`;
       }).join('');
       bossEl.querySelectorAll('[data-boss]').forEach(btn => btn.addEventListener('click', () => { if (state.bossId !== 'dummy') state.prevBoss = state.bossId; state.bossId = btn.getAttribute('data-boss'); AudioEngine.playDodge(); renderShop(); }));
 
