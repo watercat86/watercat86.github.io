@@ -1918,12 +1918,13 @@ mysClear();
 
     function flameOnHit(fin, mult) {
       if (fin) clearFire(true);
-      if (['chase', 'recover', 'flinch'].includes(boss.state)) {
+      if (!(boss.armorT > 0) && ['chase', 'recover', 'flinch'].includes(boss.state)) {
         boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9; // 反撃値(非表示)
         if (boss.counter <= 0) {
-          boss.counter = 60;
+          boss.counter = 60; boss.armorT = 4;
           boss.state = 'windup'; boss.attackType = 'counterStrike';
-          boss.stateTimer = 0.3; boss.hitPlayerDone = false; boss.comboStep = 0;
+          boss.lunge = Math.random() < 0.4; // 溜めて急接近
+        boss.stateTimer = boss.lunge ? 1.0 : 0.3; boss.hitPlayerDone = false; boss.comboStep = 0;
           return;
         }
         boss.state = 'flinch';
@@ -1970,6 +1971,10 @@ mysClear();
         }
       } else if (boss.state === 'windup') {
         boss.parryable = true;
+        if (boss.lunge && boss.attackType === 'counterStrike' && boss.stateTimer < 0.18 && fd > 3) {
+          const step = Math.min(fd - 3, 55 * dt);
+          boss.pos.x += (tp.x / fd) * step; boss.pos.z += (tp.z / fd) * step;
+        }
         bossModel.swordPivot.rotation.set(-1.15, 0.35, 0);
         bossModel.auraMat.color.setHex(0xff6a1a); bossModel.auraMat.opacity = 0.65;
         banner.classList.remove('hidden');
@@ -2113,10 +2118,10 @@ mysClear();
 
     // イグニスと同じ「反撃値」方式: 攻撃で怯み、削り続けると転移反撃
     function thunderOnHit(fin, mult) {
-      if (['chase', 'recover', 'flinch'].includes(boss.state)) {
+      if (!(boss.armorT > 0) && ['chase', 'recover', 'flinch'].includes(boss.state)) {
         boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9;
         if (boss.counter <= 0) {
-          boss.counter = 60;
+          boss.counter = 60; boss.armorT = 4;
           showSkillPopup('転移反撃！', 'text-yellow-300');
           thunderStartWarp('counterStrike');
           return;
@@ -2263,7 +2268,7 @@ mysClear();
           AudioEngine.playZap();
           state.shake = Math.max(state.shake, 0.12);
           boss.attackType = boss.nextAttack; boss.state = 'windup'; boss.hitPlayerDone = false; boss.comboStep = 0;
-          boss.stateTimer = boss.nextAttack === 'counterStrike' ? 0.3 : 0.42;
+          boss.stateTimer = boss.nextAttack === 'counterStrike' ? (Math.random() < 0.4 ? 0.75 : 0.3) : 0.42;
         }
 
       } else if (boss.state === 'cast') {
@@ -2771,10 +2776,10 @@ mysClear();
         state.shake = Math.max(state.shake, 0.5);
       }
       // 怯み・反撃（イグニス/ヴォルテクスと同じ反撃値方式）
-      if (['wait', 'recover', 'flinch'].includes(boss.state)) {
+      if (!(boss.armorT > 0) && ['wait', 'recover', 'flinch'].includes(boss.state)) {
         boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9;
         if (boss.counter <= 0) {
-          boss.counter = 60;
+          boss.counter = 60; boss.armorT = 4;
           showSkillPopup('転移反撃！', 'text-fuchsia-300');
           beamOff();
           spawnSparks(boss.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 0xc084fc, 16, 10);
@@ -3142,11 +3147,11 @@ function reaperOnHit(fin, mult) {
     reaper.healed = true; reaper.curse = Math.min(CURSE_MAX, reaper.curse + CURSE_HEAL);
     updateCurseHud(); showSkillPopup(`呪いが緩んだ +${CURSE_HEAL}`, 'text-emerald-300');
   }
-  if (!['chase', 'recover', 'flinch'].includes(boss.state)) return;
+  if (boss.armorT > 0 || !['chase', 'recover', 'flinch'].includes(boss.state)) return;
   boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9; // 反撃値(非表示)
   if (boss.counter <= 0) {
-    boss.counter = 60; reaper.healed = true;
-    reaperSet('counterWind', 0.3); showSkillPopup('反撃！', 'text-red-400');
+    boss.counter = 60; boss.armorT = 4; reaper.healed = true;
+    reaperSet('counterWind', Math.random() < 0.4 ? 0.8 : 0.3); showSkillPopup('反撃！', 'text-red-400');
     return;
   }
   reaperSet('flinch', 0.8);
@@ -3344,11 +3349,11 @@ function initLight() {
 }
 function lumSet(st, t) { boss.state = st; boss.stateTimer = t; lum.t = 0; lum.n = 0; boss.vanish = false; }
 function lightOnHit(fin, mult) {
-  if (!['chase', 'recover', 'flinch'].includes(boss.state)) return;
+  if (boss.armorT > 0 || !['chase', 'recover', 'flinch'].includes(boss.state)) return;
   boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9;
   if (boss.counter <= 0) {
-    boss.counter = LUM_COUNTER;
-    if (lum.spinCd <= 0) { lum.spinCd = 10; lumSet('spinWind', 0.55); } else lumSet('comboWind', 0.35);
+    boss.counter = LUM_COUNTER; boss.armorT = 4;
+    if (lum.spinCd <= 0) { lum.spinCd = 10; lumSet('spinWind', 0.55); } else lumSet('comboWind', Math.random() < 0.4 ? 0.8 : 0.35);
     showSkillPopup('閃光反撃！', 'text-yellow-200');
     return;
   }
@@ -3525,9 +3530,9 @@ function initMystery() {
 function mysOnHit(dmg, fin) {
   mys.hits += fin ? 2 : 1;
   if (fin && mys.bow) { mys.bow = false; showSkillPopup('弓の封印解除！', 'text-emerald-300'); }
-  if (['chase', 'recover', 'flinch'].includes(boss.state)) {
+  if (!(boss.armorT > 0) && ['chase', 'recover', 'flinch'].includes(boss.state)) {
     boss.counter -= fin ? 20 : 9;
-    if (boss.counter <= 0) { boss.counter = MYS_COUNTER; mysStart('whip'); showSkillPopup('反撃！', 'text-red-400'); }
+    if (boss.counter <= 0) { boss.counter = MYS_COUNTER; boss.armorT = 4; mysStart(['whip', 'slash', 'charge'][Math.floor(Math.random() * 3)]); showSkillPopup('反撃！', 'text-red-400'); }
     else { boss.state = 'flinch'; boss.stateTimer = 0.9; }
   }
   return Math.round(dmg * Math.min(1, mys.hits / MYS_HITS));
@@ -4006,6 +4011,7 @@ function updateMysteryAI(dt) {
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta()) * gameSpeed;
+      if (boss.armorT > 0) boss.armorT -= dt;
 
       // Ambient pillar bob
       const time = Date.now() * 0.001;
@@ -4092,7 +4098,7 @@ function updateMysteryAI(dt) {
       clearHazards();
       const cfg = BOSSES[state.bossId];
       boss.maxHp = cfg.hp; boss.hp = cfg.hp;
-      boss.counter = 60; boss.ultDone = false; boss.ultT = 0;
+      boss.counter = 60; boss.armorT = 0; boss.lunge = false; boss.ultDone = false; boss.ultT = 0;
       fire.timer = 12; fire.wallCd = 1.5;
       boss.vanish = false; boss.blinkCd = 1; boss.lastAtk = ''; boss.ultFire = false; boss.ultStrike = false; boss.boltLeft = 0;
       rimLight.color.setHex(state.bossId === 'thunder' ? 0xfacc15 : state.bossId === 'sniper' ? 0x8b5cf6 : state.bossId === 'reaper' ? 0x34d399 : state.bossId === 'light' ? 0xfff1a8 : 0xff2a55);
