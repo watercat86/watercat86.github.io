@@ -1534,6 +1534,11 @@ if (mys && mys.atk) { showSkillPopup('攻撃封印中！ ガードで解除', 't
       if (boss.vanish) return; // ワープ中は無敵
       const dist = player.pos.distanceTo(boss.pos);
       if (dist > player.attackRange + 1.8) return;
+      if (state.bossId === 'mystery' && boss.state === 'attack') {
+        if (mys && mys.bow && (isPierce || isCounterBreak || mult >= 1.8)) { mys.bow = false; showSkillPopup('弓の封印解除！', 'text-emerald-300'); }
+        showDamageNumber('無敵', 'text-slate-300'); return;
+      }
+      if (state.bossId === 'flame' && boss.state === 'ult') { showDamageNumber('無敵', 'text-slate-300'); return; } // 必殺中は無敵
 
       const rawDmgPre = getPlayerAtk() * mult * (0.94 + Math.random() * 0.12);
       let dmg = softCapDmg(rawDmgPre);
@@ -1921,7 +1926,7 @@ mysClear();
       if (!(boss.armorT > 0) && ['chase', 'recover', 'flinch'].includes(boss.state)) {
         boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9; // 反撃値(非表示)
         if (boss.counter <= 0) {
-          boss.counter = 60; boss.armorT = 4;
+          boss.counter = 60; boss.armorT = 2;
           boss.state = 'windup'; boss.attackType = 'counterStrike';
           boss.lunge = Math.random() < 0.4; // 溜めて急接近
         boss.stateTimer = boss.lunge ? 1.0 : 0.3; boss.hitPlayerDone = false; boss.comboStep = 0;
@@ -2121,7 +2126,7 @@ mysClear();
       if (!(boss.armorT > 0) && ['chase', 'recover', 'flinch'].includes(boss.state)) {
         boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9;
         if (boss.counter <= 0) {
-          boss.counter = 60; boss.armorT = 4;
+          boss.counter = 60; boss.armorT = 2;
           showSkillPopup('転移反撃！', 'text-yellow-300');
           thunderStartWarp('counterStrike');
           return;
@@ -2779,7 +2784,7 @@ mysClear();
       if (!(boss.armorT > 0) && ['wait', 'recover', 'flinch'].includes(boss.state)) {
         boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9;
         if (boss.counter <= 0) {
-          boss.counter = 60; boss.armorT = 4;
+          boss.counter = 60; boss.armorT = 2;
           showSkillPopup('転移反撃！', 'text-fuchsia-300');
           beamOff();
           spawnSparks(boss.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 0xc084fc, 16, 10);
@@ -3150,7 +3155,7 @@ function reaperOnHit(fin, mult) {
   if (boss.armorT > 0 || !['chase', 'recover', 'flinch'].includes(boss.state)) return;
   boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9; // 反撃値(非表示)
   if (boss.counter <= 0) {
-    boss.counter = 60; boss.armorT = 4; reaper.healed = true;
+    boss.counter = 60; boss.armorT = 2; reaper.healed = true;
     reaperSet('counterWind', Math.random() < 0.4 ? 0.8 : 0.3); showSkillPopup('反撃！', 'text-red-400');
     return;
   }
@@ -3352,7 +3357,7 @@ function lightOnHit(fin, mult) {
   if (boss.armorT > 0 || !['chase', 'recover', 'flinch'].includes(boss.state)) return;
   boss.counter -= fin ? (mult >= 1.8 ? 26 : 10) : 9;
   if (boss.counter <= 0) {
-    boss.counter = LUM_COUNTER; boss.armorT = 4;
+    boss.counter = LUM_COUNTER; boss.armorT = 2;
     if (lum.spinCd <= 0) { lum.spinCd = 10; lumSet('spinWind', 0.55); } else lumSet('comboWind', Math.random() < 0.4 ? 0.8 : 0.35);
     showSkillPopup('閃光反撃！', 'text-yellow-200');
     return;
@@ -3506,7 +3511,7 @@ function updateLightAI(dt) {
 
 // ===== 最後のボス: 謎の男 =====
 var mys = null;
-const MYS_R = 48, MYS_HITS = 120, MYS_COUNTER = 150;
+const MYS_R = 48, MYS_HITS = 60, MYS_COUNTER = 150, MYS_SPIN_SPEED = 13;
 function mysScale(k) { floorMesh.scale.set(k, 1, k); ringMesh.scale.setScalar(k); innerRing.scale.setScalar(k); pillars.forEach(p => { p.mesh.visible = k === 1; }); }
 function mysClear() {
   if (!mys) return;
@@ -3532,7 +3537,7 @@ function mysOnHit(dmg, fin) {
   if (fin && mys.bow) { mys.bow = false; showSkillPopup('弓の封印解除！', 'text-emerald-300'); }
   if (!(boss.armorT > 0) && ['chase', 'recover', 'flinch'].includes(boss.state)) {
     boss.counter -= fin ? 20 : 9;
-    if (boss.counter <= 0) { boss.counter = MYS_COUNTER; boss.armorT = 4; mysStart(['whip', 'slash', 'charge'][Math.floor(Math.random() * 3)]); showSkillPopup('反撃！', 'text-red-400'); }
+    if (boss.counter <= 0) { boss.counter = MYS_COUNTER; boss.armorT = 2; mysStart(['whip', 'slash', 'charge', 'claw'][Math.floor(Math.random() * 4)]); showSkillPopup('反撃！', 'text-red-400'); }
     else { boss.state = 'flinch'; boss.stateTimer = 0.9; }
   }
   return Math.round(dmg * Math.min(1, mys.hits / MYS_HITS));
@@ -3610,12 +3615,42 @@ function mysArrow() {
     mys.arrows.push({ m, x: Math.sin(boss.yaw) * 34, z: Math.cos(boss.yaw) * 34, life: 2.5 });
   });
 }
+// 高速大ジャンプ：プレイヤーから dist の位置へ着地
+function mysLeap(dist) {
+  let from, to, t;
+  return mysStep(0.55, () => {
+    t = 0; from = boss.pos.clone(); mysFace();
+    to = new THREE.Vector3(player.pos.x - Math.sin(boss.yaw) * dist, 0, player.pos.z - Math.cos(boss.yaw) * dist);
+    arenaClamp(to, 2.2); mys.msg = '跳躍！'; spawnSparks(from.clone().setY(1), 0xfef08a, 20, 10);
+  }, dt => {
+    t += dt; const k = Math.min(1, t / 0.5);
+    boss.pos.lerpVectors(from, to, k); boss.pos.y = Math.sin(Math.PI * k) * 10;
+    spawnAfterimage(boss.pos.clone(), boss.yaw);
+  });
+}
+// 足元に出る魔法陣 → 少し遅れて爆発
+function mysBurst() {
+  let m, c;
+  return [mysStep(0.36, () => {
+    c = player.pos.clone().setY(0.15); mysFace();
+    m = mysMesh(new THREE.RingGeometry(2.6, 3, 32), 0xd946ef, 0.9); m.rotation.x = -Math.PI / 2; m.position.copy(c);
+  }), mysStep(0.04, () => {
+    mysDrop(m); spawnSparks(c.clone().setY(1.5), 0xd946ef, 24, 12);
+    if (Math.hypot(player.pos.x - c.x, player.pos.z - c.z) < 3 && player.pos.y < 2.4) mysResult(applyDamageToPlayer(22, true, c, {}));
+  })];
+}
 function mysStart(name) {
+  if (name === 'ult') { mys.ultUsed = true; mys.ultCd = 40; }
   let q;
   if (name === 'charge') q = [mysSay('三連突進！', 0.2), ...mysDash(45, false, false, '三連突進 1/3'), ...mysDash(45, false, false, '三連突進 2/3'), ...mysDash(60, false, false, '三連突進 3/3')];
   if (name === 'slash') q = [mysSay('高速連続斬り！', 0.45), ...Array.from({ length: 8 }, () => [mysStep(0.04, null, () => { boss.pos.x += Math.sin(boss.yaw) * 0.6; boss.pos.z += Math.cos(boss.yaw) * 0.6; }), mysSlash(5.2, 20)]).flat(), mysSlash(6, 50, false, 0.3)];
+  if (name === 'claw') {
+    const lunge = () => { const d = Math.hypot(player.pos.x - boss.pos.x, player.pos.z - boss.pos.z), s = Math.max(0, d - 3); mysFace(); boss.pos.x += Math.sin(boss.yaw) * s; boss.pos.z += Math.cos(boss.yaw) * s; };
+    q = [mysSay('双爪！', 0.22), mysStep(0.04, () => { spawnAfterimage(boss.pos.clone(), boss.yaw); lunge(); }), mysSlash(4.8, 30, false, 0.16), mysStep(0.04, lunge), mysSlash(4.8, 36, false, 0.2),
+      mysSay('魔力連爆！', 0.2), ...Array.from({ length: 5 }, () => mysBurst()).flat()];
+  }
   if (name === 'whip') q = [...mysRing(12, 0xf43f5e, 0.75, '全方位鞭撃！（ジャンプで回避）'), mysSlash(12, 60, false, 0.35, true), mysSlash(12, 40, false, 0.2, true)];
-  if (name === 'seal') q = [...mysRing(16, 0xd946ef, 0.9, '攻撃封印の波動！（ジャストガードで防げる）'), mysStep(0.3, () => {
+  if (name === 'seal') q = [...mysRing(16, 0xd946ef, 0.45, '攻撃封印の波動！（ジャストガードで防げる）'), mysStep(0.12, () => {
     const r = mysHit(16, 25);
     if (r === 'hit' || r === 'blocked') { mys.atk = true; mys.guards = 0; showSkillPopup('通常攻撃を封印された！', 'text-fuchsia-300'); }
   })];
@@ -3624,9 +3659,17 @@ function mysStart(name) {
   if (name === 'ult') q = [mysSay('必殺・千刃乱舞！', 1.1),
     mysStep(0.25, mysFace, dt => { const k = Math.min(1, dt * 14); boss.pos.x += (player.pos.x - Math.sin(player.yaw) * -3 - boss.pos.x) * k; boss.pos.z += (player.pos.z - Math.cos(player.yaw) * -3 - boss.pos.z) * k; }),
     ...Array.from({ length: 6 }, () => mysSlash(6, 22, false, 0.18)),
-    mysSay('回転斬り！（ガード不能）', 0.5), ...Array.from({ length: 6 }, () => mysSlash(7, 24, true, 0.2, true)),
+    mysSay('回転斬り！（ガード不能）', 0.5), ...Array.from({ length: 6 }, () => ({ ...mysSlash(7, 24, true, 0.2, true), tick: dt => {
+      const dx = player.pos.x - boss.pos.x, dz = player.pos.z - boss.pos.z, d = Math.hypot(dx, dz), step = Math.min(Math.max(0, d - 1), MYS_SPIN_SPEED * dt);
+      if (d > 0) { boss.pos.x += dx / d * step; boss.pos.z += dz / d * step; }
+    } })),
     ...[1, 2, 3].flatMap(n => [mysWarp(13), ...mysDash(48, false, false, `ワープ突進 ${n}/3`)]),
     mysSay('突進回転斬り！（ガード不能）', 0.3), mysWarp(16), ...mysDash(110, true, true)];
+  const far = Math.hypot(player.pos.x - boss.pos.x, player.pos.z - boss.pos.z) > 7;
+  if (['claw', 'slash', 'whip', 'charge'].includes(name) && (far || Math.random() < 0.25)) {
+    // 目の前に跳ぶ / 少し遠くに跳ぶ（突進のみ）/ ワープ
+    q.unshift(Math.random() < 0.5 ? mysWarp(4) : mysLeap(name === 'charge' ? 10 : 3.5));
+  }
   mys.q = q; mys.msg = ''; mys.step = null; mys.last = name; boss.state = 'attack';
 }
 function updateMysteryAI(dt) {
@@ -3635,6 +3678,8 @@ function updateMysteryAI(dt) {
   bossModel.auraMat.opacity = 0;
   if (boss.state !== 'attack') mys.msg = '';
   if (boss.state === 'stun') { mys.q = []; mys.step = null; mys.fx.filter(m => !mys.weapons.includes(m) && !mys.arrows.some(a => a.m === m)).forEach(mysDrop); }
+      // HP半分以下になったら、乱舞を一度は必ず使う（怯み・後隙も打ち切る）
+      if (!mys.ultUsed && boss.hp <= boss.maxHp * 0.5 && ['chase', 'recover', 'flinch'].includes(boss.state)) mysStart('ult');
   if (boss.state === 'attack') {
     if (!mys.step) {
       mys.step = mys.q.shift();
@@ -3646,11 +3691,11 @@ function updateMysteryAI(dt) {
   } else if (boss.state === 'chase') {
     mysFace();
     const d = Math.hypot(player.pos.x - boss.pos.x, player.pos.z - boss.pos.z);
-    if (d > 4.5) { boss.pos.x += Math.sin(boss.yaw) * 10 * dt; boss.pos.z += Math.cos(boss.yaw) * 10 * dt; }
+    if (d > 4.5) { boss.pos.x += Math.sin(boss.yaw) * 14 * dt; boss.pos.z += Math.cos(boss.yaw) * 14 * dt; }
     if (boss.stateTimer <= 0) {
       if (boss.hp < boss.maxHp * 0.5 && mys.ultCd <= 0) { mys.ultCd = 40; mysStart('ult'); }
       else {
-        let list = d > 11 ? ['charge', 'cannon', 'bow'] : ['slash', 'whip', 'charge', 'seal', 'cannon', 'bow'];
+        let list = d > 11 ? ['charge', 'claw', 'slash', 'cannon', 'bow'] : ['claw', 'slash', 'whip', 'charge', 'seal', 'cannon', 'bow'];
         // 2つの封印が重なると解除できないので同時には使わない
         list = list.filter(n => n !== mys.last && !(n === 'seal' && (mys.bow || mys.atk || !state.equipped.guard)) && !(n === 'bow' && (mys.atk || mys.bow)));
         mysStart(list[Math.floor(Math.random() * list.length)] || 'charge');
