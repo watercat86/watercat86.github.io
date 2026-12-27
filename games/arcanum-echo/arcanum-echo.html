@@ -658,9 +658,9 @@ textarea, input.spell-input{
 
       <div class="deck-heading" style="margin-top:14px;">熟練の技</div>
       <div class="deck-grid">
-        <button class="cmd-btn" id="btnSkill1">ソニックレイヴァー<span class="cmd-cost">Lv10 / MP8%</span></button>
-        <button class="cmd-btn" id="btnSkill2">ラストアルカナム<span class="cmd-cost">Lv35 / MP全消費</span></button>
-        <button class="cmd-btn" id="btnSkill3">ストライクレイド<span class="cmd-cost">Lv40 / MP30%</span></button>
+        <button class="cmd-btn" id="btnSkill1">ソニックラッシュ<span class="cmd-cost">Lv10 / MP8%</span></button>
+        <button class="cmd-btn" id="btnSkill2">ファイナルバースト<span class="cmd-cost">Lv35 / MP全消費</span></button>
+        <button class="cmd-btn" id="btnSkill3">スターダストスロウ<span class="cmd-cost">Lv40 / MP30%</span></button>
       </div>
 
       <div class="deck-heading" style="margin-top:14px;">奥義（要習得）</div>
@@ -1328,7 +1328,7 @@ function skillSonic(){
     if(result.crit){
       log(`<span class="big">クリティカル！ ${formatBig(dmg)} ダメージ！</span>`);
     } else {
-      log(`ソニックレイヴァー！ ${formatBig(dmg)} ダメージ！`);
+      log(`ソニックラッシュ！ ${formatBig(dmg)} ダメージ！`);
     }
 
     if(enemy.hp <= 0){
@@ -1362,7 +1362,7 @@ function skillArcana(){
     if(result.crit){
       log(`<span class="big">クリティカル！ ${formatBig(dmg)} ダメージ！</span>`);
     } else {
-      log(`ラストアルカナム！ ${formatBig(dmg)} ダメージ！`);
+      log(`ファイナルバースト！ ${formatBig(dmg)} ダメージ！`);
     }
 
     if(enemy.hp <= 0){
@@ -1397,7 +1397,7 @@ function skillRaid(){
     if(result.crit){
       log(`<span class="big">クリティカル！ ${formatBig(dmg)} ダメージ！</span>`);
     } else {
-      log(`ストライクレイド！ ${formatBig(dmg)} ダメージ！`);
+      log(`スターダストスロウ！ ${formatBig(dmg)} ダメージ！`);
     }
 
     if(enemy.hp <= 0){
