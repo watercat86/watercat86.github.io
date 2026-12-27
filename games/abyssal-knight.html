@@ -2069,9 +2069,26 @@ mysClear();
     ultRing.rotation.x = -Math.PI / 2; ultRing.position.y = 0.09; ultRing.visible = false; scene.add(ultRing);
     let thunderFlash = 0;
 
-    function spawnAfterimage(pos, yaw) {
+    // 分身を、今のボス本体と同じ見た目にそろえる
+function syncGhost(g) {
+  const src = [];
+  bossModel.group.traverse(o => src.push(o));
+  const key = state.bossId + ':' + src.length;
+  if (g.key !== key) {
+    const old = g.group, copy = bossModel.group.clone(true), list = [];
+    copy.traverse(o => { list.push(o); if (o.isMesh) { o.material = g.mat; o.castShadow = false; } });
+    copy.position.copy(old.position); copy.rotation.copy(old.rotation); copy.scale.copy(old.scale); copy.visible = old.visible;
+    scene.remove(old); scene.add(copy);
+    Object.assign(g, { key, group: copy, list, swordPivot: list[src.indexOf(bossModel.swordPivot)] });
+  }
+  g.list.forEach((o, i) => {
+    if (i) o.visible = src[i].visible && src[i] !== bossModel.auraRing && !src[i].isSprite && !src[i].isLine && !src[i].isLight;
+  });
+}
+function spawnAfterimage(pos, yaw) {
       const g = afterimages.find(a => a.life <= 0);
       if (!g) return;
+      syncGhost(g);
       g.group.position.copy(pos);
       g.group.rotation.y = yaw;
       g.group.scale.copy(bossModel.group.scale);
@@ -2352,7 +2369,7 @@ mysClear();
           boss.ultC.set(player.pos.x, 0, player.pos.z);
           boss.ultA = Math.random() * Math.PI * 2;
           ultRing.position.set(boss.ultC.x, 0.09, boss.ultC.z); ultRing.visible = true;
-          thunderClones.forEach(c => { c.group.visible = true; });
+          thunderClones.forEach(c => { syncGhost(c); c.group.visible = true; });
           AudioEngine.playZap(); state.shake = Math.max(state.shake, 0.3);
         }
         const strikeT = 2.3, lunge = 0.22;
